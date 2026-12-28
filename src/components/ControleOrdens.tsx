@@ -134,14 +134,13 @@ function OrderCard({ row, onChange, onSave, onDelete, deleteConfirmation, saving
         <select
           aria-label={`Status ${row.id ? row.protocolo || 'sem protocolo' : 'nova linha'}`}
           value={statusEfetivoControleOrdem(row)}
-          disabled={Boolean(row.nf?.trim())}
-          title={row.nf?.trim() ? 'A NF preenchida define o status como Concluído' : undefined}
           onChange={event => onChange({
             ...row,
+            statusManual: true,
             status: event.target.value as ControleOrdem['status'],
             tarefaExtra: event.target.value === 'Outra tarefa' ? row.tarefaExtra : '',
           })}
-          className={`${orderControlClass} disabled:bg-slate-100 disabled:text-slate-600`}
+          className={orderControlClass}
         >
           <option value="">Selecionar status</option>
           {STATUS_CONTROLE_ORDEM.map(status => <option key={status} value={status}>{status}</option>)}

@@ -62,7 +62,9 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   const equipCtx = useContext(EquipamentoContext);
   const { equipamentos } = equipCtx || { equipamentos: [] };
 
-  const [numeroOS, setNumeroOS] = useState(initialData?.numeroOS || '');
+  // null aguarda a sugestão inicial. Uma string vazia foi apagada pelo usuário.
+  const [protocolo, setNumeroOS] = useState<string | null>(initialData?.numeroOS || null);
+  const numeroOS = protocolo ?? '';
   const [dataAbertura, setDataAbertura] = useState(() => {
     if (initialData?.dataAbertura) return initialData.dataAbertura;
     const now = new Date();
@@ -79,7 +81,7 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
     return `${hours}:${minutes}`;
   });
   const [tecnico, setTecnico] = useState(initialData?.tecnico || '');
-  const [loading, setLoading] = useState(false);
+
 
   // Profile-aware state fields
   const [equipamento, setEquipamento] = useState(initialData?.equipamento || '');
@@ -118,8 +120,8 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
 
   // Sync state when editing a different OS
   useEffect(() => {
+    setNumeroOS(initialData?.numeroOS || null);
     if (initialData) {
-      if (initialData.numeroOS) setNumeroOS(initialData.numeroOS);
       if (initialData.dataAbertura) setDataAbertura(initialData.dataAbertura);
       if (initialData.horaAbertura) setHoraAbertura(initialData.horaAbertura);
       if (initialData.tecnico !== undefined) setTecnico(initialData.tecnico);
@@ -144,17 +146,18 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
     }
   }, [initialData?.id]);
 
-  // Automatic protocol sequence calculation on load if empty
   useEffect(() => {
-    if (!numeroOS && serviceOrders && empresaId) {
-      setLoading(true);
-      OrdemServicoService.generateNextOSNumber(empresaId, serviceOrders, auth?.currentUser?.email)
-        .then(num => {
-          setNumeroOS(num);
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [numeroOS, serviceOrders, empresaId, auth?.currentUser?.email]);
+    if (protocolo !== null || !serviceOrders || !empresaId || initialData?.numeroOS) return;
+    let ativo = true;
+    OrdemServicoService.generateNextOSNumber(empresaId, serviceOrders, auth?.currentUser?.email)
+      .then(num => {
+        if (ativo) setNumeroOS(atual => atual ?? num);
+      })
+      .catch(() => {
+        if (ativo) setNumeroOS(atual => atual ?? '');
+      });
+    return () => { ativo = false; };
+  }, [protocolo, initialData?.id, initialData?.numeroOS, serviceOrders, empresaId, auth?.currentUser?.email]);
 
   // Sync search input if client changes
   useEffect(() => {
@@ -310,6 +313,11 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
 
   const handleSaveClick = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
+    if (!numeroOS.trim()) {
+      alert('Informe o número do protocolo antes de salvar.');
+      document.getElementById('input-numero-os')?.focus();
+      return;
+    }
     if (onSaveProgress) {
       onSaveProgress(getCurrentStep1Data());
     }
@@ -332,15 +340,6 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
     const label = `${eq.tipo} ${eq.fabricante} ${eq.modelo} ${eq.placa || ''} ${eq.numeroSerie || ''}`.toLowerCase();
     return label.includes(equipamento.toLowerCase());
   });
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-        <div className="w-10 h-10 border-4 border-[#003366] border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-medium font-mono text-sm">Carregando...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

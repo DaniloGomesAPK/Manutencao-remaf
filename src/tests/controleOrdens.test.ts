@@ -141,3 +141,14 @@ test('report handles Brazilian values and generates an A4 PDF from supplied reco
   assert.match(Buffer.from(await pdf.arrayBuffer()).subarray(0, 8).toString(), /^%PDF-/);
   assert.ok(pdf.size > 1000);
 });
+
+test('permite reabrir ou cancelar com NF sem manter o pagamento previsto no resumo', () => {
+  const ordem = atualizarNFControleOrdem(emptyControleOrdem('empresa'), '17');
+  for (const status of ['Emitir NF', 'Cancelado', 'Aguardando PC'] as const) {
+    const editada = { ...ordem, status, statusManual: true, pagamento: '2027-01-15' };
+    assert.equal(categoriaResumoControleOrdem(editada), status);
+    assert.equal(editada.nf, '17');
+    assert.deepEqual(pagamentosFuturosConcluidos([editada], '2026-12-28'), []);
+    assert.equal(categoriaResumoControleOrdem(atualizarNFControleOrdem(editada, '18')), 'Concluído');
+  }
+});

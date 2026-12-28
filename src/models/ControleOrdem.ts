@@ -22,6 +22,7 @@ export interface ControleOrdem {
   pedidoCompra: string;
   frs: string;
   status: StatusControleOrdem;
+  statusManual?: boolean;
   tarefaExtra: string;
   nf: string;
   pagamento: string;
@@ -38,7 +39,7 @@ export function emptyControleOrdem(empresaId: string): ControleOrdem {
 }
 
 export function statusEfetivoControleOrdem(row: ControleOrdem): StatusControleOrdem {
-  return row.nf?.trim() ? 'Concluído' : row.status || '';
+  return !row.statusManual && row.nf?.trim() ? 'Concluído' : row.status || '';
 }
 
 export function categoriaResumoControleOrdem(row: ControleOrdem): string {
@@ -55,6 +56,7 @@ export function atualizarNFControleOrdem(row: ControleOrdem, nf: string): Contro
   return {
     ...row,
     nf,
+    statusManual: false,
     status: nf.trim() ? 'Concluído' : row.status === 'Concluído' ? '' : row.status,
   };
 }
