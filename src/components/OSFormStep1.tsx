@@ -101,7 +101,6 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   // Integrated Customer states
   const [clienteId, setClienteId] = useState(initialData?.clienteId || '');
   const [clienteNome, setClienteNome] = useState(initialData?.clienteNome || '');
-  const [searchQuery, setSearchQuery] = useState(initialData?.clienteNome || '');
   const [showDropdown, setShowDropdown] = useState(false);
   const [showEquipDropdown, setShowEquipDropdown] = useState(false);
 
@@ -121,6 +120,8 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   // Sync state when editing a different OS
   useEffect(() => {
     setNumeroOS(initialData?.numeroOS || null);
+    setClienteId(initialData?.clienteId || '');
+    setClienteNome(initialData?.clienteNome || '');
     if (initialData) {
       if (initialData.dataAbertura) setDataAbertura(initialData.dataAbertura);
       if (initialData.horaAbertura) setHoraAbertura(initialData.horaAbertura);
@@ -138,11 +139,7 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
       if (initialData.linhaProducao !== undefined) setLinhaProducao(initialData.linhaProducao);
       if (initialData.quilometragem !== undefined) setQuilometragem(String(initialData.quilometragem));
       if (initialData.horimetro !== undefined) setHorimetro(String(initialData.horimetro));
-      if (initialData.clienteId !== undefined) setClienteId(initialData.clienteId);
-      if (initialData.clienteNome !== undefined) {
-        setClienteNome(initialData.clienteNome);
-        setSearchQuery(initialData.clienteNome);
-      }
+
     }
   }, [initialData?.id]);
 
@@ -163,8 +160,7 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   useEffect(() => {
     if (clienteId) {
       const matched = clientes.find(c => c.id === clienteId);
-      if (matched && matched.nome !== searchQuery) {
-        setSearchQuery(matched.nome);
+      if (matched && matched.nome !== clienteNome) {
         setClienteNome(matched.nome);
       }
     }
@@ -173,14 +169,12 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   const handleSelectClient = (client: Cliente) => {
     setClienteId(client.id);
     setClienteNome(client.nome);
-    setSearchQuery(client.nome);
     setShowDropdown(false);
   };
 
   const handleClearClient = () => {
     setClienteId('');
     setClienteNome('');
-    setSearchQuery('');
   };
 
   const handleQuickAddSubmit = async (e: React.FormEvent) => {
@@ -210,7 +204,6 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
       });
       setClienteId(saved.id);
       setClienteNome(saved.nome);
-      setSearchQuery(saved.nome);
       setShowQuickAdd(false);
       setQuickNome('');
       setQuickDoc('');
@@ -267,8 +260,8 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
       dataAbertura,
       horaAbertura,
       tecnico: tecnico.trim(),
-      clienteId: clienteId || undefined,
-      clienteNome: clienteNome || undefined,
+      clienteId,
+      clienteNome: clienteNome.trim(),
       equipamento: equipamento.trim(),
       placa: isCampoVisivel(perfilConfig, 'placa') ? placa.trim().toUpperCase() : '',
       chassi: isCampoVisivel(perfilConfig, 'chassi') ? chassi.trim() : '',
@@ -292,8 +285,8 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
       dataAbertura,
       horaAbertura,
       tecnico: tecnico.trim(),
-      clienteId: clienteId || undefined,
-      clienteNome: clienteNome || undefined,
+      clienteId,
+      clienteNome: clienteNome.trim(),
       equipamento: equipamento.trim(),
       placa: isCampoVisivel(perfilConfig, 'placa') ? placa.trim().toUpperCase() : '',
       chassi: isCampoVisivel(perfilConfig, 'chassi') ? chassi.trim() : '',
@@ -324,11 +317,11 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
   };
 
   // Filter clients based on search input
-  const filteredClients = searchQuery.trim() === ''
+  const filteredClients = clienteNome.trim() === ''
     ? clientes
     : clientes.filter(c =>
-        c.nome.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.documento.toLowerCase().includes(searchQuery.toLowerCase())
+        c.nome.toLowerCase().includes(clienteNome.toLowerCase()) ||
+        c.documento.toLowerCase().includes(clienteNome.toLowerCase())
       );
 
   // Filter customer's assets for dropdown
@@ -417,7 +410,11 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
         <div className="space-y-5">
           {/* CLIENTE */}
           {isCampoVisivel(perfilConfig, 'cliente') && (
-            <div className="space-y-1.5 relative">
+            <div className="space-y-1.5 relative"
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setShowDropdown(false);
+              }}
+            >
               <label className="text-[10px] font-black text-slate-500 tracking-wider flex items-center justify-between uppercase">
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#003366]" />
@@ -444,17 +441,22 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
                   id="input-search-client-os"
                   type="text"
                   placeholder={getCampoPlaceholder(perfilConfig, 'cliente', 'Pesquisar cliente...')}
-                  value={searchQuery}
+                  value={clienteNome}
                   onFocus={() => setShowDropdown(true)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === 'Escape') {
+                      event.preventDefault();
+                      setShowDropdown(false);
+                    }
+                  }}
                   onChange={(e) => {
-                    setSearchQuery(e.target.value);
                     setClienteId('');
-                    setClienteNome('');
+                    setClienteNome(e.target.value);
                     setShowDropdown(true);
                   }}
                   className="w-full bg-slate-50/50 text-slate-800 border border-slate-200 rounded-lg pl-9 pr-10 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#003366]/10 focus:border-[#003366] transition duration-200 font-semibold"
                 />
-                {searchQuery && (
+                {clienteNome && (
                   <button
                     type="button"
                     onClick={handleClearClient}
@@ -465,22 +467,29 @@ export default function OSFormStep1({ initialData, onNext, onCancel, serviceOrde
                 )}
               </div>
 
+              <p className="text-xs text-slate-500">Digite o nome sem cadastrar ou selecione um cliente da lista.</p>
               {/* Dropdown de clientes */}
               {showDropdown && (
-                <div className="absolute z-20 w-full bg-white mt-1 border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100 animate-in fade-in slide-in-from-top-1 duration-100">
+                <div onMouseDown={event => event.preventDefault()} className="absolute z-20 w-full bg-white mt-1 border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100 animate-in fade-in slide-in-from-top-1 duration-100">
+                  {!clienteId && clienteNome.trim() && (
+                    <button type="button" onClick={() => setShowDropdown(false)}
+                      className="w-full text-left px-4 py-3 text-xs font-bold text-[#003366] hover:bg-slate-50 break-words">
+                      Usar “{clienteNome.trim()}” sem cadastrar
+                    </button>
+                  )}
                   {filteredClients.length === 0 ? (
                     <div className="p-4 text-xs text-slate-500 text-center">
-                      Nenhum cliente encontrado.
+                      Nenhum cadastro encontrado.
                       <button
                         type="button"
                         onClick={() => {
-                          setQuickNome(searchQuery);
+                          setQuickNome(clienteNome);
                           setShowQuickAdd(true);
                           setShowDropdown(false);
                         }}
                         className="block mx-auto mt-2 text-xs text-[#FF6600] font-bold hover:underline cursor-pointer"
                       >
-                        Cadastrar "{searchQuery}" como Novo Cliente
+                        Cadastrar "{clienteNome}" como Novo Cliente
                       </button>
                     </div>
                   ) : (
